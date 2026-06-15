@@ -8,12 +8,12 @@
   </head>
   <body>
     <style>
-      @keyframes scaleDown {
+      @keyframes heartDisappear {
         to {
           transform: scale(0.3) translateY(100%);
         }
       }
-      @keyframes scaleUp {
+      @keyframes heartPop {
         from {
           opacity: 1;
           transform: scale(3);
@@ -59,9 +59,9 @@
       }
       .particleButton.liked svg {
         animation:
-          scaleDown var(--shrink-duration) ease-in,
+          heartDisappear var(--shrink-duration) ease-in,
           invisible 0ms var(--hide-delay) linear forwards,
-          scaleUp var(--pop-duration) var(--burst-delay)
+          heartPop var(--pop-duration) var(--burst-delay)
             linear(
               0,
               0.029 1.3%,
@@ -100,6 +100,7 @@
     </style>
     <div class="particleWrapper">
       <button class="particleButton">
+        <div class="starfield"></div>
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path
             d="M3.68546 5.43796C8.61936 1.29159 11.8685 7.4309 12.0406 7.4309C12.2126 7.43091 15.4617 1.29159 20.3956 5.43796C26.8941 10.8991 13.5 21.8215 12.0406 21.8215C10.5811 21.8215 -2.81297 10.8991 3.68546 5.43796Z"

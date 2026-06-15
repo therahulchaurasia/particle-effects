@@ -67,3 +67,33 @@ body {
   width: 3rem;
   height: 3rem;
 }
+
+/* falling "speed line" stars, clipped by the round button. Behind the heart.
+   Fixed set of elements, each looping starFall — staggered so they desync.
+   Hidden at rest; the .falling class (toggled by JS) turns the rain on. */
+.starfield {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+@keyframes starFall {
+  from {
+    transform: translateY(-6px);
+  }
+  to {
+    transform: translateY(84px);
+  }
+}
+.star {
+  position: absolute;
+  top: 0;
+  border-radius: 50%;
+  background: var(--red);
+  opacity: 0;
+}
+/* per-star variety (left, size, duration, delay) is set inline by JS */
+.starfield.falling .star {
+  opacity: 1;
+  animation: starFall linear infinite;
+}
