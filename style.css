@@ -36,12 +36,13 @@ html {
   &:hover {
     background: hsl(0deg 0% 100% / 0.1);
 
-    path {
+    /* scoped to the heart (direct svg) so it never touches the rocket */
+    & > svg path {
       stroke: var(--red);
     }
   }
 
-  &.liked path {
+  &.liked > svg path {
     fill: var(--red);
     stroke: var(--red);
   }
@@ -57,7 +58,7 @@ body {
   align-items: center;
 }
 
-.particleButton svg {
+.particleButton > svg {
   position: relative;
   display: block;
   opacity: 1;
@@ -66,6 +67,55 @@ body {
   overflow: visible;
   width: 3rem;
   height: 3rem;
+}
+
+/* rocket rig: rocket only for now (flames/blob come later). Starts below the
+   button (hidden by the clip); JS rises it into view, then launches it out. */
+/* rig fills the button and centers the rocket, so every translateY(%) is
+   relative to the button — resizes the button and the motion follows. */
+.rig {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 1;
+  transform: translateY(
+    100%
+  ); /* rest one button-height below (hidden by clip) */
+}
+.rocket {
+  display: block;
+  width: 2.25rem;
+  height: 2.25rem;
+  overflow: visible;
+}
+@keyframes rocketRise {
+  0% {
+    transform: translateY(100%);
+  }
+  100% {
+    transform: translateY(0); /* glide straight to center, no overshoot */
+  }
+}
+@keyframes rocketLaunch {
+  0% {
+    transform: translateY(0);
+    animation-timing-function: ease-out; /* gentle pull-down */
+  }
+  18% {
+    transform: translateY(10%); /* anticipation dip */
+    animation-timing-function: ease-in; /* then accelerate out */
+  }
+  100% {
+    transform: translateY(-100%); /* out the top of the button */
+  }
+}
+/* rocket timeline: rise into center, hold, then launch out. The launch's delay
+   is the hold time, so the rocket sits centered in the gap between the two. */
+.rig.launch {
+  animation:
+    rocketRise var(--rise-duration) ease-out forwards,
+    rocketLaunch var(--launch-duration) linear var(--launch-delay) forwards;
 }
 
 /* falling "speed line" stars, clipped by the round button. Behind the heart.

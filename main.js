@@ -3,6 +3,7 @@ const { random, range } = _
 const btn = document.querySelector(".particleButton")
 const field = document.querySelector(".particleField")
 const starfield = document.querySelector(".starfield")
+const rig = document.querySelector(".rig")
 const NUM_OF_PARTICLES = 8
 const PARTICLE_DISTANCE = 20
 const COMPANION_GAP = -8
@@ -10,7 +11,7 @@ const COMPANION_ANGLE = 6
 
 // Timeline tokens (ms) — JS is the single source of truth.
 const SHRINK_DURATION = 300 // heart scaleDown
-const HIDE_DELAY = 250 // when the heart goes invisible
+const HEART_HIDE_DELAY = 250 // when the heart goes invisible during its disappear
 const HOLD = 2200 // heart stays hidden after shrink, before pop (pop lands at 2.5s)
 const BURST_DURATION = 1000 // particle disperse AND spin
 const POP_DURATION = 1500 // heart scaleUp
@@ -22,6 +23,14 @@ const BURST_LEAD = POP_DURATION * 0.17
 const BURST_DELAY = SHRINK_DURATION + HOLD
 const PARTICLE_DELAY = BURST_DELAY + BURST_LEAD
 const CLEANUP_DURATION = PARTICLE_DELAY + BURST_DURATION
+
+// --- rocket (rises while the heart is hidden, launches out before the pop).
+// Two CSS animations on .rig.launch: rise into center, then launch out after a
+// delay that holds it there. Geometry lives in CSS; JS only feeds the timing. ---
+const ROCKET_START = HEART_HIDE_DELAY // begin as the heart vanishes
+const RISE_DURATION = 600
+const ROCKET_HOLD = 800 // the attention beat — held centered before launch
+const LAUNCH_DURATION = 800 // rocket ends ~2450ms, just before the 2.5s pop
 
 // --- falling stars ---
 // Built once on load; the fall itself is pure CSS (see .starfield.falling), JS
@@ -54,23 +63,15 @@ range(NUM_OF_STARS).forEach((i) => {
 // Push the timeline tokens to CSS so the stylesheet consumes one source.
 const root = document.documentElement.style
 root.setProperty("--shrink-duration", SHRINK_DURATION + "ms")
-root.setProperty("--hide-delay", HIDE_DELAY + "ms")
+root.setProperty("--heart-hide-delay", HEART_HIDE_DELAY + "ms")
 root.setProperty("--burst-duration", BURST_DURATION + "ms")
 root.setProperty("--pop-duration", POP_DURATION + "ms")
 root.setProperty("--burst-delay", BURST_DELAY + "ms")
+root.setProperty("--rise-duration", RISE_DURATION + "ms")
+root.setProperty("--launch-duration", LAUNCH_DURATION + "ms")
+root.setProperty("--launch-delay", RISE_DURATION + ROCKET_HOLD + "ms")
 
 let timers = []
-
-const startStars = () => starfield.classList.add("falling")
-const stopStars = () => starfield.classList.remove("falling")
-
-function clearBurst() {
-  timers.forEach((id) => window.clearTimeout(id))
-  timers = []
-  stopStars()
-  field.classList.remove("bursting")
-  field.querySelectorAll(".particle").forEach((particle) => particle.remove())
-}
 
 btn.addEventListener("click", (e) => {
   clearBurst()
@@ -103,22 +104,50 @@ btn.addEventListener("click", (e) => {
   const starStartTimer = window.setTimeout(startStars, STAR_START)
   const starStopTimer = window.setTimeout(stopStars, STAR_STOP)
 
-  const burstTimer = window.setTimeout(() => {
-    field.classList.add("bursting")
-    particles.forEach((particle) => {
-      field.appendChild(particle)
-    })
-  }, PARTICLE_DELAY)
+  // Rocket rises while the heart is hidden, launching out before the pop.
+  const rocketTimer = window.setTimeout(startRocket, ROCKET_START)
 
-  const cleanupTimer = window.setTimeout(() => {
-    field.classList.remove("bursting")
-    particles.forEach((particle) => {
-      particle.remove()
-    })
-  }, CLEANUP_DURATION)
+  const burstTimer = window.setTimeout(() => startBurst(particles), PARTICLE_DELAY)
+  const cleanupTimer = window.setTimeout(
+    () => endBurst(particles),
+    CLEANUP_DURATION,
+  )
 
-  timers.push(starStartTimer, starStopTimer, burstTimer, cleanupTimer)
+  timers.push(
+    starStartTimer,
+    starStopTimer,
+    rocketTimer,
+    burstTimer,
+    cleanupTimer,
+  )
 })
+
+function startStars() {
+  starfield.classList.add("falling")
+}
+function stopStars() {
+  starfield.classList.remove("falling")
+}
+
+// Rocket is two CSS animations on .rig.launch (rise, then launch after a delay
+// that holds it at center). JS just flips the class — and resets by removing it.
+function startRocket() {
+  rig.classList.add("launch")
+}
+function resetRocket() {
+  rig.classList.remove("launch")
+}
+
+// Particle burst: drop the particles into the field (and spin it), then later
+// pull them back out.
+function startBurst(particles) {
+  field.classList.add("bursting")
+  particles.forEach((particle) => field.appendChild(particle))
+}
+function endBurst(particles) {
+  field.classList.remove("bursting")
+  particles.forEach((particle) => particle.remove())
+}
 
 function createParticle(angle, distance, x, y) {
   const particle = document.createElement("span")
@@ -128,6 +157,15 @@ function createParticle(angle, distance, x, y) {
   particle.style.left = `calc(50% + ${x}px)`
   particle.style.top = `calc(50% + ${y}px)`
   return particle
+}
+
+function clearBurst() {
+  timers.forEach((id) => window.clearTimeout(id))
+  timers = []
+  stopStars()
+  resetRocket()
+  field.classList.remove("bursting")
+  field.querySelectorAll(".particle").forEach((particle) => particle.remove())
 }
 
 function normalize(

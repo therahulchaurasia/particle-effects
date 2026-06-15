@@ -57,10 +57,10 @@
             scale(0);
         }
       }
-      .particleButton.liked svg {
+      .particleButton.liked > svg {
         animation:
           heartDisappear var(--shrink-duration) ease-in,
-          invisible 0ms var(--hide-delay) linear forwards,
+          invisible 0ms var(--heart-hide-delay) linear forwards,
           heartPop var(--pop-duration) var(--burst-delay)
             linear(
               0,
@@ -101,6 +101,31 @@
     <div class="particleWrapper">
       <button class="particleButton">
         <div class="starfield"></div>
+        <div class="rig">
+          <svg
+            class="rocket"
+            viewBox="0 0 236 437"
+            fill="none"
+            aria-hidden="true"
+            stroke="var(--red)"
+            stroke-width="24.1078"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              class="rocket-body"
+              d="M55.241 402.031C55.241 402.031 53.5788 347.985 55.241 286.531C57.2064 213.874 59.3881 129.888 59.6025 102.834C59.9981 52.8984 111.984 11.9813 121.167 12.054C130.351 12.1268 181.185 44.1003 180.712 103.794C180.462 135.311 180.461 216.275 180.508 286.531C180.551 349.339 180.508 402.031 180.508 402.031L117.53 402.031L55.241 402.031Z"
+            />
+            <path
+              class="rocket-fin rocket-fin--left"
+              d="M55.241 402.031C55.241 402.031 12.5303 429.031 12.5303 424.031C12.5302 419.031 11.4585 346.531 12.5303 342.531C13.602 338.531 55.241 286.531 55.241 286.531"
+            />
+            <path
+              class="rocket-fin rocket-fin--right"
+              d="M180.508 402.031C223.03 428.031 223.03 424.031 223.03 342.531C223.03 338.531 180.508 286.531 180.508 286.531"
+            />
+          </svg>
+        </div>
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path
             d="M3.68546 5.43796C8.61936 1.29159 11.8685 7.4309 12.0406 7.4309C12.2126 7.43091 15.4617 1.29159 20.3956 5.43796C26.8941 10.8991 13.5 21.8215 12.0406 21.8215C10.5811 21.8215 -2.81297 10.8991 3.68546 5.43796Z"
