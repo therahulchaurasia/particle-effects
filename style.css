@@ -107,7 +107,7 @@ body {
     animation-timing-function: ease-in; /* then accelerate out */
   }
   100% {
-    transform: translateY(-100%); /* out the top of the button */
+    transform: translateY(-140%); /* out the top of the button */
   }
 }
 /* rocket timeline: rise into center, hold, then launch out. The launch's delay
@@ -116,6 +116,91 @@ body {
   animation:
     rocketRise var(--rise-duration) ease-out forwards,
     rocketLaunch var(--launch-duration) linear var(--launch-delay) forwards;
+}
+
+/* exhaust flames at the rocket's base (button center + half the rocket). Two
+   overlapping blobs with their own timings so they read as one live plume.
+   Absolute, so they ignore the grid and don't shift the centered rocket. */
+.flame {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 1.125rem); /* the rocket's base */
+  width: 7px;
+  height: 9px;
+  margin-left: -3.5px;
+  margin-top: 1px; /* small gap below the rocket */
+  background: var(--red);
+  border-radius: 50% 50% 50% 50% / 65% 65% 40% 40%;
+  transform-origin: top center;
+}
+.flame--alt {
+  margin-left: -4px;
+  margin-top: 12px; /* overlap the main flame's lower half — one plume */
+  width: 8px;
+  height: 14px;
+  border-radius: 50% 50% 50% 50% / 80% 80% 35% 35%;
+}
+/* flames burn only while the rig is launched */
+.rig.launch .flame {
+  animation:
+    squash 360ms ease-in-out infinite alternate,
+    morph 520ms ease-in-out infinite alternate;
+}
+.rig.launch .flame--alt {
+  animation:
+    pulse 320ms ease-in-out infinite alternate,
+    morphAlt 600ms ease-in-out infinite alternate;
+}
+@keyframes squash {
+  from {
+    transform: scaleX(0.85) scaleY(1.25) skewX(-6deg) rotate(-20deg);
+  }
+  to {
+    transform: scaleX(1.15) scaleY(0.85) skewX(6deg) rotate(20deg);
+  }
+}
+@keyframes morph {
+  from {
+    border-radius: 55% 45% 50% 50% / 70% 60% 42% 40%;
+  }
+  to {
+    border-radius: 45% 55% 50% 50% / 60% 72% 40% 44%;
+  }
+}
+@keyframes pulse {
+  from {
+    transform: translateY(4px) scaleY(0.5) skewX(-7deg);
+  }
+  to {
+    transform: translateY(-5px) scaleY(1.28) skewX(7deg);
+  }
+}
+@keyframes morphAlt {
+  from {
+    border-radius: 55% 45% 50% 50% / 85% 75% 35% 32%;
+  }
+  to {
+    border-radius: 45% 55% 50% 50% / 72% 88% 30% 38%;
+  }
+}
+
+/* plume: the splat below the flames. Rides the rig (child of it), so it rises
+   into view on launch and fills the button as the rocket leaves. Sits behind
+   the rocket/flames. Width is button-relative (~240% fills the round button). */
+.blob {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 1.125rem); /* the rocket's base, like the flames */
+  width: 240%;
+  margin-left: -120%; /* center: half of width */
+  margin-top: 18px; /* below the flames */
+  z-index: -1; /* behind the rocket so it leads */
+  pointer-events: none;
+}
+.blob svg {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 /* falling "speed line" stars, clipped by the round button. Behind the heart.

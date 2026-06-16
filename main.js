@@ -30,7 +30,10 @@ const CLEANUP_DURATION = PARTICLE_DELAY + BURST_DURATION
 const ROCKET_START = HEART_HIDE_DELAY // begin as the heart vanishes
 const RISE_DURATION = 600
 const ROCKET_HOLD = 800 // the attention beat — held centered before launch
-const LAUNCH_DURATION = 800 // rocket ends ~2450ms, just before the 2.5s pop
+const LAUNCH_DURATION = 850 // rocket ends ~2450ms, just before the 2.5s pop
+// When the launch finishes — reset the rig to hidden then, so the trailing
+// flames don't linger in view (rocket is off-screen, so the reset is invisible).
+const ROCKET_END = ROCKET_START + RISE_DURATION + ROCKET_HOLD + LAUNCH_DURATION
 
 // --- falling stars ---
 // Built once on load; the fall itself is pure CSS (see .starfield.falling), JS
@@ -104,10 +107,15 @@ btn.addEventListener("click", (e) => {
   const starStartTimer = window.setTimeout(startStars, STAR_START)
   const starStopTimer = window.setTimeout(stopStars, STAR_STOP)
 
-  // Rocket rises while the heart is hidden, launching out before the pop.
+  // Rocket rises while the heart is hidden, launching out before the pop, then
+  // resets to hidden so the trailing flames don't linger at the top.
   const rocketTimer = window.setTimeout(startRocket, ROCKET_START)
+  const rocketResetTimer = window.setTimeout(resetRocket, ROCKET_END)
 
-  const burstTimer = window.setTimeout(() => startBurst(particles), PARTICLE_DELAY)
+  const burstTimer = window.setTimeout(
+    () => startBurst(particles),
+    PARTICLE_DELAY,
+  )
   const cleanupTimer = window.setTimeout(
     () => endBurst(particles),
     CLEANUP_DURATION,
@@ -117,6 +125,7 @@ btn.addEventListener("click", (e) => {
     starStartTimer,
     starStopTimer,
     rocketTimer,
+    rocketResetTimer,
     burstTimer,
     cleanupTimer,
   )
