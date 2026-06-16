@@ -1,7 +1,7 @@
 html {
   --red: #f91780;
   --particle-curve: cubic-bezier(0.2, 0.56, 0, 1);
-  /* Timeline tokens (--*-duration, --*-delay) are injected from main.js. */
+  /* timeline tokens injected from main.js */
 }
 
 * {
@@ -36,7 +36,7 @@ html {
   &:hover {
     background: hsl(0deg 0% 100% / 0.1);
 
-    /* scoped to the heart (direct svg) so it never touches the rocket */
+    /* direct svg = heart only, never the rocket */
     & > svg path {
       stroke: var(--red);
     }
@@ -69,19 +69,60 @@ body {
   height: 3rem;
 }
 
-/* rocket rig: rocket only for now (flames/blob come later). Starts below the
-   button (hidden by the clip); JS rises it into view, then launches it out. */
-/* rig fills the button and centers the rocket, so every translateY(%) is
-   relative to the button — resizes the button and the motion follows. */
+/* --- heart --- */
+@keyframes heartDisappear {
+  to {
+    transform: scale(0.3) translateY(100%);
+  }
+}
+@keyframes heartPop {
+  from {
+    opacity: 1;
+    transform: scale(3);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes invisible {
+  to {
+    opacity: 0;
+  }
+}
+.particleButton.liked > svg {
+  animation:
+    heartDisappear var(--shrink-duration) ease-in,
+    invisible 0ms var(--heart-hide-delay) linear forwards,
+    heartPop var(--pop-duration) var(--burst-delay)
+      linear(
+        0,
+        0.029 1.3%,
+        0.119 2.8%,
+        0.659 8.7%,
+        0.871 11.6%,
+        1.009 14.6%,
+        1.052 16.2%,
+        1.078 17.9%,
+        1.088 19.7%,
+        1.085 21.7%,
+        1.014 31.4%,
+        0.993 38%,
+        1.001 57.6%,
+        1
+      )
+      forwards;
+}
+
+/* --- rocket --- */
+/* fills the button + centers the rocket, so translateY(%) is button-relative */
 .rig {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
   z-index: 1;
-  transform: translateY(
-    100%
-  ); /* rest one button-height below (hidden by clip) */
+  transform: translateY(100%); /* rest below the button, hidden by clip */
 }
 .rocket {
   display: block;
@@ -94,53 +135,51 @@ body {
     transform: translateY(100%);
   }
   100% {
-    transform: translateY(0); /* glide straight to center, no overshoot */
+    transform: translateY(0); /* glide to center */
   }
 }
 @keyframes rocketLaunch {
   0% {
     transform: translateY(0);
-    animation-timing-function: ease-out; /* gentle pull-down */
+    animation-timing-function: ease-out;
   }
   18% {
-    transform: translateY(10%); /* anticipation dip */
-    animation-timing-function: ease-in; /* then accelerate out */
+    transform: translateY(10%); /* dip, then accelerate out */
+    animation-timing-function: ease-in;
   }
   100% {
-    transform: translateY(-140%); /* out the top of the button */
+    transform: translateY(-140%); /* out the top */
   }
 }
-/* rocket timeline: rise into center, hold, then launch out. The launch's delay
-   is the hold time, so the rocket sits centered in the gap between the two. */
+/* rise, then launch — the launch delay is the center hold */
 .rig.launch {
   animation:
     rocketRise var(--rise-duration) ease-out forwards,
     rocketLaunch var(--launch-duration) linear var(--launch-delay) forwards;
 }
 
-/* exhaust flames at the rocket's base (button center + half the rocket). Two
-   overlapping blobs with their own timings so they read as one live plume.
-   Absolute, so they ignore the grid and don't shift the centered rocket. */
+/* --- flames --- */
+/* two overlapping blobs at the rocket's base; their own timings read as one plume */
 .flame {
   position: absolute;
   left: 50%;
-  top: calc(50% + 1.125rem); /* the rocket's base */
+  top: calc(50% + 1.125rem); /* rocket's base */
   width: 7px;
   height: 9px;
   margin-left: -3.5px;
-  margin-top: 1px; /* small gap below the rocket */
+  margin-top: 1px;
   background: var(--red);
   border-radius: 50% 50% 50% 50% / 65% 65% 40% 40%;
   transform-origin: top center;
 }
 .flame--alt {
   margin-left: -4px;
-  margin-top: 12px; /* overlap the main flame's lower half — one plume */
+  margin-top: 12px; /* overlap the main flame's lower half */
   width: 8px;
   height: 14px;
   border-radius: 50% 50% 50% 50% / 80% 80% 35% 35%;
 }
-/* flames burn only while the rig is launched */
+/* burn only while launched */
 .rig.launch .flame {
   animation:
     squash 360ms ease-in-out infinite alternate,
@@ -184,17 +223,16 @@ body {
   }
 }
 
-/* plume: the splat below the flames. Rides the rig (child of it), so it rises
-   into view on launch and fills the button as the rocket leaves. Sits behind
-   the rocket/flames. Width is button-relative (~240% fills the round button). */
+/* --- plume --- */
+/* rides the rig, fills the button as the rocket leaves; sits behind it */
 .blob {
   position: absolute;
   left: 50%;
-  top: calc(50% + 1.125rem); /* the rocket's base, like the flames */
-  width: 240%;
-  margin-left: -120%; /* center: half of width */
+  top: calc(50% + 1.125rem);
+  width: 240%; /* button-relative; fills the round button */
+  margin-left: -120%; /* center */
   margin-top: 18px; /* below the flames */
-  z-index: -1; /* behind the rocket so it leads */
+  z-index: -1;
   pointer-events: none;
 }
 .blob svg {
@@ -203,9 +241,8 @@ body {
   height: auto;
 }
 
-/* falling "speed line" stars, clipped by the round button. Behind the heart.
-   Fixed set of elements, each looping starFall — staggered so they desync.
-   Hidden at rest; the .falling class (toggled by JS) turns the rain on. */
+/* --- stars --- */
+/* speed lines clipped by the button; .falling (toggled by JS) turns the rain on */
 .starfield {
   position: absolute;
   inset: 0;
@@ -227,7 +264,7 @@ body {
   background: var(--red);
   opacity: 0;
 }
-/* per-star variety (left, size, duration, delay) is set inline by JS */
+/* per-star variety set inline by JS */
 .starfield.falling .star {
   opacity: 1;
   animation: starFall linear infinite;
