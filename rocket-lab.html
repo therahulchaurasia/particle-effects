@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rocket Lab</title>
+    <style>
+      :root {
+        --red: #f91780;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        background: #0d0f12;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .rocketWrapper {
+        position: relative;
+        display: inline-flex;
+      }
+
+      /* the button is the clip: rocket + stars only show inside this circle */
+      .rocketButton {
+        position: relative;
+        width: 4.5rem;
+        height: 4.5rem;
+        background: hsl(0deg 0% 100% / 0.04);
+        border: none;
+        border-radius: 50%;
+        cursor: pointer;
+        outline: none;
+        overflow: hidden;
+      }
+
+      /* stars fill the button and are clipped by it */
+      .starfield {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+      }
+      .star {
+        position: absolute;
+        border-radius: 50%;
+        background: var(--red);
+      }
+
+      /* blob overlay: Vector 2 splat that fills the whole button when the
+         rocket leaves center. Sits above rocket + stars, clipped by button. */
+      /* blob is part of the rig (child below the second flame), so it moves on
+         the SAME transform as the rocket — identical velocity + easing, always
+         in sync. It sits below the flames, hidden under the button, until the
+         launch lifts the whole rig and carries it up into view. */
+      .blob {
+        position: absolute;
+        top: 100%; /* anchored at the bottom of the rig, under the flames */
+        left: 50%;
+        width: 480%;
+        margin-left: -240%; /* center: half of width */
+        margin-top: 18px; /* sit just below the second flame */
+        z-index: -1; /* behind the rocket so the rocket always leads */
+        pointer-events: none;
+      }
+      .blob svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      /* rig = rocket + flame, animated together. Starts below the button
+         (off-screen via the clip); JS rises it up into view. */
+      .rig {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 2.25rem;
+        margin-left: -1.125rem;
+        margin-top: -1.125rem;
+        z-index: 1;
+      }
+      .rocket {
+        display: block;
+        width: 2.25rem;
+        height: 2.25rem;
+        overflow: visible;
+      }
+
+      /* exhaust flame under the rocket. The blob loop runs the WHOLE time
+         (it owns `transform`). Thrust just stretches `height` — a different
+         property — so the two never fight and the transition stays smooth. */
+      .flame {
+        position: absolute;
+        top: 100%;
+        left: 50%;
+        width: 7px;
+        height: 9px;
+        margin-left: -3.5px;
+        margin-top: 1px; /* small gap below the rocket */
+        background: var(--red);
+        border-radius: 50% 50% 50% 50% / 65% 65% 40% 40%;
+        transform-origin: top center;
+        transition: height 250ms ease;
+        animation:
+          squash 360ms ease-in-out infinite alternate,
+          morph 520ms ease-in-out infinite alternate;
+      }
+      /* a second, smaller flame sitting a little to the side. Its own (faster)
+         timings mean it drifts in and out, merging with the main flame when
+         they pulse. Same colour → seamless overlap. */
+      .flame--alt {
+        left: 50%;
+        margin-left: -4px; /* centered (half of width) */
+        /* overlap the main flame's lower half so the two read as one plume */
+        margin-top: 12px;
+        width: 8px;
+        height: 14px;
+        /* its own shape: pointier where it meets the main flame, rounder &
+           fuller at the bottom so it melts down into the plume, not a 2nd tongue */
+        border-radius: 50% 50% 50% 50% / 80% 80% 35% 35%;
+        /* idle/rise/hold: bob up & down with a touch of skew. Its own morphAlt
+           (different shape + timing) so it never twins the main flame. */
+        animation:
+          pulse 320ms ease-in-out infinite alternate,
+          morphAlt 600ms ease-in-out infinite alternate;
+      }
+      /* thrust: both flames stretch longer while the rocket speeds up */
+      .rig.thrust .flame {
+        height: 12px;
+      }
+      .rig.thrust .flame--alt {
+        height: 16px;
+      }
+      /* pulse = straight vertical throb for the second flame (grows downward
+         from its top, so it looks like it's beating up and down) */
+      @keyframes pulse {
+        from {
+          transform: translateY(4px) scaleY(0.5) skewX(-7deg);
+        }
+        to {
+          transform: translateY(-5px) scaleY(1.28) skewX(7deg);
+        }
+      }
+      /* squash = the lower/upper bound of scale + skew + rotate */
+      @keyframes squash {
+        from {
+          transform: scaleX(0.85) scaleY(1.25) skewX(-6deg) rotate(-20deg);
+        }
+        to {
+          transform: scaleX(1.15) scaleY(0.85) skewX(6deg) rotate(20deg);
+        }
+      }
+      /* morphAlt = 2nd flame's own border-radius wobble — fuller bottom, drifts
+         on its own timing so it reads separate from the main flame */
+      @keyframes morphAlt {
+        from {
+          border-radius: 55% 45% 50% 50% / 85% 75% 35% 32%;
+        }
+        to {
+          border-radius: 45% 55% 50% 50% / 72% 88% 30% 38%;
+        }
+      }
+      /* morph = the lower/upper bound of the blob's border-radius */
+      @keyframes morph {
+        from {
+          border-radius: 55% 45% 50% 50% / 70% 60% 42% 40%;
+        }
+        to {
+          border-radius: 45% 55% 50% 50% / 60% 72% 40% 44%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="rocketWrapper">
+      <button class="rocketButton" aria-label="Launch">
+        <div class="starfield"></div>
+        <div class="rig">
+          <svg
+            class="rocket"
+            viewBox="0 0 236 437"
+            fill="none"
+            aria-hidden="true"
+            stroke="var(--red)"
+            stroke-width="24.1078"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              class="rocket-body"
+              d="M55.241 402.031C55.241 402.031 53.5788 347.985 55.241 286.531C57.2064 213.874 59.3881 129.888 59.6025 102.834C59.9981 52.8984 111.984 11.9813 121.167 12.054C130.351 12.1268 181.185 44.1003 180.712 103.794C180.462 135.311 180.461 216.275 180.508 286.531C180.551 349.339 180.508 402.031 180.508 402.031L117.53 402.031L55.241 402.031Z"
+            />
+            <path
+              class="rocket-fin rocket-fin--left"
+              d="M55.241 402.031C55.241 402.031 12.5303 429.031 12.5303 424.031C12.5302 419.031 11.4585 346.531 12.5303 342.531C13.602 338.531 55.241 286.531 55.241 286.531"
+            />
+            <path
+              class="rocket-fin rocket-fin--right"
+              d="M180.508 402.031C223.03 428.031 223.03 424.031 223.03 342.531C223.03 338.531 180.508 286.531 180.508 286.531"
+            />
+          </svg>
+          <div class="flame"></div>
+          <div class="flame flame--alt"></div>
+          <div class="blob">
+            <svg
+              viewBox="0 0 1226 1164"
+              fill="none"
+              aria-hidden="true"
+              preserveAspectRatio="xMidYMid meet"
+            >
+              <path
+                d="M649.938 12.9999C638.938 0.999999 628.938 0 615.938 0C602.938 0 585.938 6.49981 577.938 19C569.938 31.5002 573.438 55.4996 562.938 64.9998C552.438 74.5 550.438 80.9996 545.938 93.4998C541.438 106 522.938 119.5 519.938 138C516.938 156.5 478.938 203 465.938 196.5C452.938 190 352.938 199.5 336.438 224C319.938 248.5 30.4379 313.5 7.43789 442C-15.5621 570.5 18.4379 863 59.4379 917.5C100.438 972 250.437 1206 684.938 1157C1119.44 1108 1162.94 952 1183.44 899C1203.94 846 1266.94 545 1183.44 380.5C1099.94 216 1051.44 213.5 965.438 216C879.438 218.5 810.938 204 793.438 201C775.938 198 747.938 142 721.438 135C694.938 128 686.939 140.5 672.438 131.5C657.938 122.5 661.939 98.9998 656.438 87.4998C650.938 75.9998 655.938 63.4996 659.438 51.4998C662.938 39.5 660.938 24.9998 649.938 12.9999Z"
+                fill="var(--red)"
+              />
+            </svg>
+          </div>
+        </div>
+      </button>
+    </div>
+
+    <script src="rocket-lab.js"></script>
+  </body>
+</html>
